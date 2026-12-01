@@ -18,6 +18,7 @@ An AI brand strategist that keeps a separate, persistent memory for every brand 
 - **Backup (HF Space):** `<HF_SPACE_URL>`
 - **Loom Walkthrough:** `<LOOM_LINK>`
 - **Promo video:** [media/brand-assistant-promo.mp4](media/brand-assistant-promo.mp4)
+- **Scaling plan (100 to 10,000 users):** [docs/SCALING_PLAN.md](docs/SCALING_PLAN.md), video [media/scaling-plan.mp4](media/scaling-plan.mp4)
 - **Design docs ("brain folder"):** [docs/](docs/)
 
 ---
@@ -246,6 +247,9 @@ error → 502 `llm_unavailable`; nothing is saved for a failed turn. All errors 
 - LLM evals: a fixed set of brand scenarios scored for constraint-keeping and isolation.
 - A queue/worker for summarisation off the request path.
 - Observability: structured logs, request ids, token and latency metrics.
+
+The full plan for growing from 100 to 10,000 users (load balancer, server division, caching, queue,
+LLM gateway, cost and latency budgets, rollout phases) is in [docs/SCALING_PLAN.md](docs/SCALING_PLAN.md).
 - Alembic migrations once the schema starts changing.
 
 ---
