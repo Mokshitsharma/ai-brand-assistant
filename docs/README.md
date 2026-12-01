@@ -18,5 +18,5 @@
 | Video | File |
 |---|---|
 | Promo video (53 s) | [../videos/promo-video.mp4](../videos/promo-video.mp4) |
-| Loom video, narrated walkthrough (5 min 48 s) | [../videos/loom-video.mp4](../videos/loom-video.mp4) |
+| Video walkthrough (YouTube), narrated (5 min 48 s) | https://youtu.be/iWRPW5fnXOg (file: [../videos/loom-video.mp4](../videos/loom-video.mp4)) |
 | Scaling video, narrated (53 s) | [../videos/scaling-video.mp4](../videos/scaling-video.mp4) |

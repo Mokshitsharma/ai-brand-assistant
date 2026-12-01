@@ -29,5 +29,5 @@
 - [x] Live link in README
 
 ## Phase 5: extras
-- [x] Promo, Loom and scaling videos in videos/
-- [ ] Loom walkthrough (owner records)
+- [x] Promo, walkthrough and scaling videos in videos/
+- [x] Video walkthrough published: https://youtu.be/iWRPW5fnXOg
