@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brand Assistant</title>
+  <meta name="description" content="An AI brand strategist that keeps a separate memory for every brand you build.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%233446E0'/><rect x='8' y='8' width='9' height='16' rx='2' fill='%23FFE58A'/><rect x='19' y='14' width='5' height='10' rx='2' fill='white'/></svg>">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wordmark" aria-label="Brand Assistant">
+      <span class="mark" aria-hidden="true"><i></i><i></i></span>
+      <span>Brand Assistant</span>
+    </div>
+    <div class="brand-controls">
+      <span class="swatch" id="current-swatch" aria-hidden="true"></span>
+      <label class="sr-only" for="brand-select">Current brand</label>
+      <select id="brand-select" disabled>
+        <option>Loading brands…</option>
+      </select>
+      <button class="btn primary" id="new-brand-btn" type="button">New brand</button>
+      <button class="btn ghost danger" id="delete-brand-btn" type="button" disabled>Delete</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="View">
+    <button type="button" class="tab active" data-view="chat" aria-pressed="true">Chat</button>
+    <button type="button" class="tab" data-view="sheet" aria-pressed="false">Brand sheet <span id="tab-version"></span></button>
+  </nav>
+
+  <main class="workspace" data-view="chat">
+    <section class="chat" aria-label="Conversation">
+      <div class="log" id="log" aria-live="polite"></div>
+
+      <form class="composer" id="composer">
+        <label class="sr-only" for="message">Message</label>
+        <textarea id="message" rows="1" maxlength="2000" placeholder="Describe your brand or ask for a change…" disabled></textarea>
+        <div class="composer-row">
+          <span class="hint" id="char-count">Enter to send, Shift+Enter for a new line</span>
+          <button class="btn primary" id="send-btn" type="submit" disabled>Send</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="sheet" id="sheet" aria-label="Brand sheet">
+      <div class="sheet-head">
+        <span class="swatch large" id="sheet-swatch" aria-hidden="true"></span>
+        <div>
+          <p class="sheet-label" id="sheet-label">No brand selected</p>
+          <h1 class="sheet-name" id="f-selected_name" data-field="selected_name">Not set yet</h1>
+        </div>
+        <span class="version" id="sheet-version" title="State version"></span>
+      </div>
+
+      <dl class="fields">
+        <div class="field">
+          <dt>Name options</dt>
+          <dd class="chips" id="f-name_suggestions" data-field="name_suggestions"></dd>
+        </div>
+        <div class="field">
+          <dt>Tagline</dt>
+          <dd class="tagline" id="f-tagline" data-field="tagline"></dd>
+          <dd class="alts" id="f-alternate_taglines" data-field="alternate_taglines"></dd>
+        </div>
+        <div class="field">
+          <dt>Target audience</dt>
+          <dd id="f-target_audience" data-field="target_audience"></dd>
+        </div>
+        <div class="field">
+          <dt>Tone</dt>
+          <dd id="f-tone" data-field="tone"></dd>
+        </div>
+        <div class="field">
+          <dt>Positioning</dt>
+          <dd id="f-positioning" data-field="positioning"></dd>
+        </div>
+        <div class="field">
+          <dt>Keywords</dt>
+          <dd class="chips" id="f-keywords" data-field="keywords"></dd>
+        </div>
+        <div class="field">
+          <dt>Constraints the assistant keeps</dt>
+          <dd class="chips outline" id="f-constraints" data-field="constraints"></dd>
+        </div>
+      </dl>
+      <details class="memory">
+        <summary>Conversation memory</summary>
+        <p id="sheet-summary">Older messages are summarised here once the conversation gets long.</p>
+      </details>
+    </aside>
+  </main>
+
+  <dialog id="brand-dialog" aria-labelledby="dialog-title">
+    <form method="dialog" id="brand-form">
+      <h2 id="dialog-title">New brand</h2>
+      <p class="muted">Each brand gets its own conversation and memory. Nothing is shared between brands.</p>
+      <label for="brand-name">Working name</label>
+      <input id="brand-name" name="name" required maxlength="100" placeholder="Fitness Brand" autocomplete="off">
+      <label for="brand-desc">Short brief <span class="muted">(optional)</span></label>
+      <textarea id="brand-desc" name="description" maxlength="500" rows="3" placeholder="Strength studio for busy professionals"></textarea>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" id="cancel-dialog">Cancel</button>
+        <button class="btn primary" type="submit" id="create-btn">Create brand</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
