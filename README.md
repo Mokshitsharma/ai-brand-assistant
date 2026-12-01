@@ -204,6 +204,21 @@ Neon wake-up after idle.
 This keeps the prompt size bounded however long a brand's conversation grows, while the state preserves
 the important decisions exactly.
 
+**Context window budget.** `openai/gpt-oss-120b` on Groq has a 131,072-token context window. Our prompt is
+bounded by construction, not by truncation:
+
+| Part | Size (about 4 characters per token) |
+|---|---|
+| System prompt (rules + output schema) | ~650 tokens |
+| Brand workspace: state JSON + summary (<= 150 words) | ~400-450 tokens |
+| Last 12 messages: user messages capped at 2,000 chars, replies ~430 chars on average | ~1,000 typical, ~4,000 worst case |
+| New user message (<= 2,000 chars) | <= 500 tokens |
+| Output (`max_tokens`) | <= 2,000 tokens |
+
+Typical turn: about 2,000-3,000 tokens in total; worst case about 7,500, under 6% of the window. Older
+turns are never dropped silently: they are folded into the summary first. There is no tokenizer-based
+guard; the message length limit and the 12-message window are what bound the prompt.
+
 **Structured JSON output.** The model returns `{"reply", "state_update"}` in Groq JSON mode; Pydantic
 validates it (with lenient coercion for common shape slips). Invalid output gets one repair retry; after
 that the reply is saved and the state is left unchanged, so a bad generation never corrupts the brand.
