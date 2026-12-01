@@ -1,21 +1,8 @@
----
-title: AI Brand Assistant
-emoji: 🏷️
-colorFrom: blue
-colorTo: yellow
-sdk: docker
-app_port: 7860
-pinned: false
-license: mit
-short_description: Multi-brand AI brand strategist with isolated context
----
-
 # AI Brand Assistant
 
 An AI brand strategist that keeps a separate, persistent memory for every brand you build.
 
-- **Live Demo (Vercel):** `<VERCEL_URL>`
-- **Backup (HF Space):** `<HF_SPACE_URL>`
+- **Live Demo (Vercel):** https://aibrandassistantms.vercel.app/
 - **Loom Walkthrough:** `<LOOM_LINK>` (local copy: [videos/loom-video.mp4](videos/loom-video.mp4))
 - **Promo video:** [videos/promo-video.mp4](videos/promo-video.mp4)
 - **Scaling plan (100 to 10,000 users):** [docs/SCALING_PLAN.md](docs/SCALING_PLAN.md), narrated video [videos/scaling-video.mp4](videos/scaling-video.mp4)
@@ -50,7 +37,7 @@ Assumptions:
 | LLM | Groq, `openai/gpt-oss-120b` by default (`GROQ_MODEL`), JSON mode |
 | UI | One static page: HTML + vanilla JS + CSS, no build step |
 | Tests / tooling | pytest + TestClient with a mocked LLM, ruff |
-| Hosting | Vercel Hobby (primary), Hugging Face Docker Space (backup) |
+| Hosting | Vercel Hobby (UI + API, one URL), Neon free tier for Postgres |
 
 Reasons and rejected alternatives: [docs/TECH_STACK.md](docs/TECH_STACK.md).
 
@@ -114,6 +101,13 @@ Postgres integration tests (JSONB state, DB-level cascade, isolation) run when a
 `TEST_DATABASE_URL=postgresql://user:pass@host/db pytest tests/test_postgres.py`.
 
 Other settings: `MAX_RECENT_MESSAGES` (default 12), `ALLOWED_ORIGINS` (default `*`), `LOG_LEVEL`.
+
+**Docker (for local/container runs):**
+
+```bash
+docker build -t ai-brand-assistant .
+docker run --rm -p 8000:8000 --env-file .env ai-brand-assistant   # http://localhost:8000
+```
 
 ## 5. How to Use
 
@@ -193,7 +187,7 @@ brand B's full context: `PASS (no fitness terms in brand B)`.
 
 **Database over in-memory.** Persistence is a requirement, and serverless instances neither keep memory
 between requests nor share it. Postgres gives transactions, `ON DELETE CASCADE` and JSONB. SQLite is used
-only locally because Vercel and HF disks are ephemeral. Trade-off: one network hop per query and a ~1 s
+only locally because Vercel's disk is ephemeral. Trade-off: one network hop per query and a ~1 s
 Neon wake-up after idle.
 
 **Three-layer context per brand.**
@@ -237,10 +231,10 @@ mention other brands.
 explain what changed and why; always 2–3 names, 1 tagline + 2 alternates, a demographic + psychographic
 audience; one follow-up question; refuse prompt-injection attempts. See `app/llm/prompts.py`.
 
-**Vercel + Neon (+ HF backup).** All free. Vercel runs FastAPI natively and serves `public/` from its CDN,
+**Vercel + Neon.** All free. Vercel runs FastAPI natively and serves `public/` from its CDN,
 giving one URL. Neon's pooled endpoint suits short-lived serverless connections, so the app uses `NullPool`.
 Each request makes at most two Groq calls (Groq is fast), well under the function timeout; no background
-work. The HF Docker Space runs the same code with uvicorn as an independent backup.
+work.
 
 **Failure handling.** Groq rate limit → 503 `llm_rate_limited` (with `Retry-After`); timeout or upstream
 error → 502 `llm_unavailable`; nothing is saved for a failed turn. All errors share

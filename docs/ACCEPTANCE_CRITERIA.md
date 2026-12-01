@@ -31,4 +31,4 @@ Each item names how it is verified: **T** = automated test, **M** = manual check
 
 ## Delivery
 - [x] `ruff check` and `ruff format --check` clean; all tests pass. **T**
-- [ ] Vercel and HF Space URLs live and verified. **M**
+- [x] Vercel URL live and verified (https://aibrandassistantms.vercel.app/). **M**

@@ -49,4 +49,4 @@ keeps a separate, evolving memory per brand.
 - Context: after "make it more premium", the tagline/audience change and the original theme stays.
 - Reliability: Groq errors return a clean JSON 502/503, never a traceback.
 - Latency: a normal chat turn completes in under 10 s (one LLM call).
-- Live demo reachable on Vercel, with a Hugging Face Space as backup.
+- Live demo reachable on Vercel.

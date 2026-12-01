@@ -100,14 +100,11 @@ CONVERSATION SUMMARY) → recent turns → new user message.
 ```mermaid
 flowchart LR
     Browser --> V[Vercel<br/>public/ on CDN + FastAPI function]
-    Browser --> H[HF Space<br/>Docker, uvicorn :7860]
     V --> N[(Neon Postgres<br/>pooled endpoint)]
-    H --> N
     V --> G[(Groq)]
-    H --> G
 ```
 
 - Vercel: `app/main.py` is the FastAPI entrypoint; `public/` is served by the CDN. One engine per instance
   with `NullPool` (Neon's PgBouncer does the pooling). No background tasks.
-- HF Space: same code in a Docker image; FastAPI also serves `public/` itself.
+- Docker (local/container runs only): same code with uvicorn on port 8000; FastAPI also serves `public/` itself.
 - Tables are created with `create_all()` on first DB use per instance (idempotent).

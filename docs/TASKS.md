@@ -22,13 +22,12 @@
 - [x] Run demo.sh against the real Groq API and paste real responses into the README
 
 ## Phase 4: ship
-- [ ] Public GitHub repo `ai-brand-assistant`
-- [ ] Neon project + pooled connection string
-- [ ] Vercel deploy with env vars
-- [ ] Hugging Face Docker Space (backup)
-- [ ] Verify both live URLs (health, 2 brands, switch, reload, no leakage)
-- [ ] Live links in README
+- [x] Public GitHub repo `ai-brand-assistant`
+- [x] Neon project + pooled connection string
+- [x] Vercel deploy with env vars
+- [x] Verify the live URL (health, 2 brands, chat, switch, context, delete, no leakage)
+- [x] Live link in README
 
 ## Phase 5: extras
-- [x] Promo video in /media
+- [x] Promo, Loom and scaling videos in videos/
 - [ ] Loom walkthrough (owner records)
