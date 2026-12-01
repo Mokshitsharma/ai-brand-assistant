@@ -305,3 +305,25 @@ def test_new_options_alone_satisfy_a_refinement(client, llm, make_brand):
     r = client.post("/chat", json={"brand_id": a, "message": "Give me one more name option"})
     assert len(llm.calls) == 2  # no forced rename
     assert r.json()["state"]["selected_name"] == "PulseElite"
+
+
+def test_new_options_do_not_satisfy_a_direction_change(client, llm, make_brand):
+    a = make_brand("Fitness Brand")
+    llm.responder = lambda _m: turn_json(
+        "v1", selected_name="PeakPulse", tagline="Elevate.", name_suggestions=["PeakPulse"]
+    )
+    client.post("/chat", json={"brand_id": a, "message": "I want a fitness brand"})
+    llm.responder = lambda _m: turn_json(
+        "v2", selected_name="PeakPulse", tagline="Elevate.", name_suggestions=["PeakPulse", "Lux"]
+    )
+    client.post("/chat", json={"brand_id": a, "message": "Make it more premium"})
+    assert len(llm.calls) == 3  # same name + tagline on a direction change -> one retry
+
+
+def test_options_heuristic():
+    from app.services.chat_service import is_options_request
+
+    for m in ("Give me one more name option", "another tagline please", "Show alternatives"):
+        assert is_options_request(m), m
+    for m in ("Make it more premium", "Make it more playful", "Target working women"):
+        assert not is_options_request(m), m

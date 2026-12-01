@@ -32,6 +32,9 @@ REFINEMENT_RE = re.compile(
     r"rework|redo|revise|tweak|rename|swap|target|focus on|aim (at|for)|try again)\b",
     re.IGNORECASE,
 )
+OPTIONS_RE = re.compile(
+    r"\b(options?|alternatives?|(more|another|other|extra) (names?|taglines?))\b", re.IGNORECASE
+)
 
 FALLBACK_REPLY = (
     "I had trouble formatting my answer, so the brand sheet was not updated. "
@@ -76,18 +79,26 @@ def is_refinement(message: str) -> bool:
     return bool(REFINEMENT_RE.search(message))
 
 
-def unchanged_core(before: BrandState, after: BrandState) -> bool:
-    """True when a turn kept the recommended name and tagline AND produced no new options.
+def is_options_request(message: str) -> bool:
+    """True when the message only asks for more choices ("one more name option", "another tagline")."""
+    return bool(OPTIONS_RE.search(message))
 
-    Requests like "one more name option" are satisfied by new options alone; forcing a new name
-    there made the model fall back to older names, so new options count as a change.
+
+def unchanged_core(before: BrandState, after: BrandState, options_request: bool = False) -> bool:
+    """True when a refinement left the brand visibly unchanged.
+
+    Normally that means the same recommended name and tagline. For an options request, new name or
+    tagline options are the expected change: forcing a new recommended name there made the model fall
+    back to older names, so new options alone count as a change.
     """
-    return (
-        before.selected_name == after.selected_name
-        and before.tagline == after.tagline
-        and before.name_suggestions == after.name_suggestions
+    same_core = before.selected_name == after.selected_name and before.tagline == after.tagline
+    if not options_request:
+        return same_core
+    same_options = (
+        before.name_suggestions == after.name_suggestions
         and before.alternate_taglines == after.alternate_taglines
     )
+    return same_core and same_options
 
 
 def generate_turn(llm: LLMClient, messages: list[ChatMessage]) -> tuple[str, StateUpdate | None]:
@@ -143,7 +154,7 @@ def handle_chat(
             update is not None
             and current.version > 0
             and is_refinement(message)
-            and unchanged_core(current, new_state)
+            and unchanged_core(current, new_state, is_options_request(message))
         ):
             log.info("Refinement returned the same name and tagline; retrying once")
             retry_prompt = [
