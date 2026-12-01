@@ -6,8 +6,11 @@ brand the user may be working on.
 
 Rules:
 1. Build on the CURRENT BRAND STATE and the CONVERSATION SUMMARY. Every change must be a refinement of
-   what already exists, not a restart. When the user asks for a new direction ("more playful", "more
-   upscale"), visibly rework the names, the tagline and the audience to match it, not only the tone.
+   what already exists, not a restart. When the user asks for a change ("more X", "make it Y",
+   "change", "another", "different", "target ..."), you MUST return a revised recommended name or a
+   revised tagline (usually both), new alternate taglines, an updated tone, and an updated audience
+   when the request affects who the brand is for. Changing only the tone is not enough. Add the new
+   direction to `constraints` and keep every earlier constraint.
 2. Honour every constraint in the state unless the user explicitly overrides it. `constraints` always
    holds the brand's category (e.g. "running shoes") plus every direction the user has given (a price
    tier, a value, a market, an audience). When the user adds a direction, add it; never drop one silently.
@@ -55,6 +58,11 @@ CONVERSATION SUMMARY (older turns of this brand):
 REPAIR_INSTRUCTION = """Your previous answer was not valid for the required format ({error}).
 Respond again with ONLY the JSON object: {{"reply": "...", "state_update": {{...}}}}.
 No text before or after the JSON."""
+
+REFINE_RETRY_INSTRUCTION = """The user asked for a change; you returned the same name and tagline.
+Produce a clearly revised version that honours all prior constraints plus the new one: a new recommended
+name or a new tagline (ideally both), new alternates, and an updated tone and audience where relevant.
+Respond with ONLY the JSON object in the required format."""
 
 SUMMARY_SYSTEM_PROMPT = """You maintain the running memory of a brand-strategy conversation about ONE brand.
 Merge the EXISTING SUMMARY with the NEW MESSAGES into one updated summary of at most 150 words.

@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 
 from pydantic import ValidationError
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import LLMInvalidOutput
 from app.llm.client import LLMClient
+from app.llm.prompts import REFINE_RETRY_INSTRUCTION
 from app.models import Message, utcnow
 from app.schemas import BrandState, LLMTurn, StateUpdate
 from app.services import brand_service, summarizer
@@ -21,6 +23,15 @@ from app.services.context_builder import (
 )
 
 log = logging.getLogger(__name__)
+
+CHAT_TEMPERATURE = 0.7
+
+# Cheap heuristic (no extra LLM call): does the user ask to change the current direction?
+REFINEMENT_RE = re.compile(
+    r"\b(more|less|make (it|them|this)|change|another|different|instead|alternative|other|"
+    r"rework|redo|revise|tweak|rename|swap|target|focus on|aim (at|for)|try again)\b",
+    re.IGNORECASE,
+)
 
 FALLBACK_REPLY = (
     "I had trouble formatting my answer, so the brand sheet was not updated. "
@@ -60,6 +71,16 @@ def _fallback_reply(raw: str) -> str:
     return FALLBACK_REPLY
 
 
+def is_refinement(message: str) -> bool:
+    """True when the message asks to change something ("more X", "make it Y", "another ...")."""
+    return bool(REFINEMENT_RE.search(message))
+
+
+def unchanged_core(before: BrandState, after: BrandState) -> bool:
+    """True when a turn kept both the recommended name and the tagline."""
+    return before.selected_name == after.selected_name and before.tagline == after.tagline
+
+
 def generate_turn(llm: LLMClient, messages: list[ChatMessage]) -> tuple[str, StateUpdate | None]:
     """Call the LLM; on invalid output retry once with a repair instruction, then fall back.
 
@@ -70,7 +91,7 @@ def generate_turn(llm: LLMClient, messages: list[ChatMessage]) -> tuple[str, Sta
     for attempt in range(2):
         prompt = messages if attempt == 0 else build_repair_messages(messages, raw, error)
         try:
-            raw = llm.complete_json(prompt)
+            raw = llm.complete_json(prompt, temperature=CHAT_TEMPERATURE)
             turn = _parse(raw)
             return turn.reply.strip(), turn.state_update
         except LLMInvalidOutput as exc:
@@ -103,8 +124,27 @@ def handle_chat(
             summary=brand.summary,
             recent=[Turn(m.role, m.content) for m in recent],
         )
-        reply, update = generate_turn(llm, build_chat_messages(ctx, message))
+        prompt = build_chat_messages(ctx, message)
+        reply, update = generate_turn(llm, prompt)
         new_state = merge_state(current, update) if update is not None else current
+
+        # Refinement guarantee: a change request must visibly change the name or the tagline.
+        # One corrective retry at most; keep the first answer if the retry is not usable.
+        if (
+            update is not None
+            and current.version > 0
+            and is_refinement(message)
+            and unchanged_core(current, new_state)
+        ):
+            log.info("Refinement returned the same name and tagline; retrying once")
+            retry_prompt = [
+                *prompt,
+                {"role": "assistant", "content": reply},
+                {"role": "user", "content": REFINE_RETRY_INSTRUCTION},
+            ]
+            retry_reply, retry_update = generate_turn(llm, retry_prompt)
+            if retry_update is not None:
+                reply, new_state = retry_reply, merge_state(current, retry_update)
 
         db.add(Message(brand_id=brand.id, role="user", content=message))
         db.add(Message(brand_id=brand.id, role="assistant", content=reply))

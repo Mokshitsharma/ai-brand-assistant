@@ -225,3 +225,63 @@ def test_summary_failure_does_not_break_chat(client, llm, make_brand):
         assert client.post("/chat", json={"brand_id": a, "message": f"t{i}"}).status_code == 200
     assert client.get(f"/brands/{a}/context").json()["summary"] == ""
     assert len(llm.calls[-1][2:-1]) == 6  # falls back to the last N raw messages
+
+
+def test_unchanged_refinement_triggers_exactly_one_retry(client, llm, make_brand):
+    a = make_brand("Kids Toys Brand")
+    llm.responder = lambda _m: turn_json("v1", selected_name="Tiny Oak", tagline="Play that grows.")
+    client.post("/chat", json={"brand_id": a, "message": "Wooden toys for toddlers"})
+
+    def responder(messages):
+        if "you returned the same name and tagline" in messages[-1]["content"]:
+            return turn_json(
+                "Revised.", selected_name="Giggle Grove", tagline="Joy in every block."
+            )
+        return turn_json("Same again.", selected_name="Tiny Oak", tagline="Play that grows.")
+
+    llm.responder = responder
+    r = client.post("/chat", json={"brand_id": a, "message": "Make it more playful"})
+    assert len(llm.calls) == 3  # turn 1 + refinement + exactly one corrective retry
+    retry_prompt = llm.calls[-1]
+    assert retry_prompt[-2] == {"role": "assistant", "content": "Same again."}
+    body = r.json()
+    assert body["response"] == "Revised."
+    assert (body["state"]["selected_name"], body["state"]["tagline"]) == (
+        "Giggle Grove",
+        "Joy in every block.",
+    )
+    assert body["state"]["version"] == 2
+
+
+def test_retry_happens_only_once_even_if_still_unchanged(client, llm, make_brand):
+    a = make_brand("Kids Toys Brand")
+    llm.responder = lambda _m: turn_json(
+        "same", selected_name="Tiny Oak", tagline="Play that grows."
+    )
+    client.post("/chat", json={"brand_id": a, "message": "Wooden toys"})
+    client.post("/chat", json={"brand_id": a, "message": "Make it more playful"})
+    assert len(llm.calls) == 3
+
+
+def test_non_refinement_message_does_not_retry(client, llm, make_brand):
+    a = make_brand("Kids Toys Brand")
+    llm.responder = lambda _m: turn_json("ok", selected_name="Tiny Oak", tagline="Play that grows.")
+    client.post("/chat", json={"brand_id": a, "message": "Wooden toys"})
+    client.post("/chat", json={"brand_id": a, "message": "thanks"})
+    assert len(llm.calls) == 2
+
+
+def test_refinement_heuristic():
+    from app.services.chat_service import is_refinement
+
+    for m in (
+        "Make it more playful",
+        "make it premium",
+        "Give me another tagline",
+        "Change the name",
+        "Something different please",
+        "Target working women in metro cities",
+    ):
+        assert is_refinement(m), m
+    for m in ("thanks", "I want a fitness brand", "Wooden toys for toddlers", "Looks great"):
+        assert not is_refinement(m), m

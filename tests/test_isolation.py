@@ -4,7 +4,7 @@ import json
 
 from tests.conftest import turn_json
 
-A_MARKERS = ["fitness", "premium", "Apex Form", "Strength, refined.", "gym"]
+A_MARKERS = ["fitness", "premium", "Apex Form", "Strength, refined", "gym"]
 
 
 def _scripted(llm):
@@ -17,14 +17,14 @@ def _scripted(llm):
                 "Playful directions for toddlers.",
                 name_suggestions=["Tiny Oak", "Bloom Blocks"],
                 selected_name="Tiny Oak",
-                tagline="Play that grows with them.",
+                tagline=f"Play that grows with them ({len(messages)}).",
                 constraints=["kids toys", "eco-friendly"],
             )
         return turn_json(
             "Premium fitness directions.",
             name_suggestions=["Apex Form", "Kinetiq"],
             selected_name="Apex Form",
-            tagline="Strength, refined.",
+            tagline=f"Strength, refined ({len(messages)}).",
             constraints=["fitness", "premium"],
         )
 
