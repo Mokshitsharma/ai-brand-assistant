@@ -285,3 +285,23 @@ def test_refinement_heuristic():
         assert is_refinement(m), m
     for m in ("thanks", "I want a fitness brand", "Wooden toys for toddlers", "Looks great"):
         assert not is_refinement(m), m
+
+
+def test_new_options_alone_satisfy_a_refinement(client, llm, make_brand):
+    a = make_brand("Fitness Brand")
+    llm.responder = lambda _m: turn_json(
+        "v1",
+        selected_name="PulseElite",
+        tagline="Elevate.",
+        name_suggestions=["PulseElite", "Kinetiq"],
+    )
+    client.post("/chat", json={"brand_id": a, "message": "I want a premium fitness brand"})
+    llm.responder = lambda _m: turn_json(
+        "v2",
+        selected_name="PulseElite",
+        tagline="Elevate.",
+        name_suggestions=["PulseElite", "Kinetiq", "Atelier Strength"],
+    )
+    r = client.post("/chat", json={"brand_id": a, "message": "Give me one more name option"})
+    assert len(llm.calls) == 2  # no forced rename
+    assert r.json()["state"]["selected_name"] == "PulseElite"

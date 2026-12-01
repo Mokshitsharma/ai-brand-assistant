@@ -77,8 +77,17 @@ def is_refinement(message: str) -> bool:
 
 
 def unchanged_core(before: BrandState, after: BrandState) -> bool:
-    """True when a turn kept both the recommended name and the tagline."""
-    return before.selected_name == after.selected_name and before.tagline == after.tagline
+    """True when a turn kept the recommended name and tagline AND produced no new options.
+
+    Requests like "one more name option" are satisfied by new options alone; forcing a new name
+    there made the model fall back to older names, so new options count as a change.
+    """
+    return (
+        before.selected_name == after.selected_name
+        and before.tagline == after.tagline
+        and before.name_suggestions == after.name_suggestions
+        and before.alternate_taglines == after.alternate_taglines
+    )
 
 
 def generate_turn(llm: LLMClient, messages: list[ChatMessage]) -> tuple[str, StateUpdate | None]:

@@ -93,7 +93,7 @@ Tables are created on first use (`create_all`, idempotent).
 
 ```bash
 uvicorn app.main:app --reload      # UI at http://localhost:8000, API docs at /docs
-pytest -q                          # 33 tests, LLM mocked, no network (+3 Postgres tests, see below)
+pytest -q                          # 34 tests, LLM mocked, no network (+3 Postgres tests, see below)
 ruff check . && ruff format --check .
 ```
 
@@ -223,7 +223,7 @@ The UI's brand sheet and the API `state` come straight from this.
 
 **Refinement guarantee.** When a message asks for a change ("more X", "make it Y", "another",
 "different", "target ..."; a small keyword check, no extra LLM call) and the model returns the same
-recommended name *and* tagline, the service retries once with a corrective instruction. The first answer
+recommended name *and* tagline with no new name or tagline options, the service retries once with a corrective instruction. The first answer
 is kept if the retry is unusable, so a turn costs at most one extra call. Chat runs at temperature 0.7,
 summaries at 0.2.
 
