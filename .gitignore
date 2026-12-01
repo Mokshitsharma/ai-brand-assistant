@@ -8,5 +8,5 @@ __pycache__/
 *.db-journal
 .vercel/
 node_modules/
-media/_build/
+
 brag-output/
