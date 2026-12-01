@@ -10,3 +10,9 @@ __pycache__/
 node_modules/
 
 brag-output/
+.env.local
+.env.*.local
+.neon/
+neon.ts
+package.json
+package-lock.json

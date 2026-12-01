@@ -8,3 +8,6 @@ __pycache__
 .pytest_cache
 .ruff_cache
 brag-output
+node_modules
+.neon
+.env.local

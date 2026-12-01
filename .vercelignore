@@ -7,3 +7,6 @@ scripts
 Dockerfile
 *.db
 brag-output
+node_modules
+.neon
+.env.local

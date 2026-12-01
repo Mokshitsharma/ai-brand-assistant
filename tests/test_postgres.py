@@ -2,6 +2,9 @@
 
 Skipped unless TEST_DATABASE_URL points at a Postgres database, e.g.
 TEST_DATABASE_URL=postgresql://postgres@localhost:55432/brandtest pytest tests/test_postgres.py
+
+These tests DROP and recreate the tables. They refuse to run on a database whose `brands` table
+already holds rows, so they can never wipe real data: use an empty database or a Neon test branch.
 """
 
 import json
@@ -27,6 +30,13 @@ pytestmark = pytest.mark.skipif(
 @pytest.fixture
 def session():
     engine = build_engine(URL)
+    if inspect(engine).has_table("brands"):
+        with engine.connect() as conn:
+            if conn.scalar(select(func.count()).select_from(Brand)):
+                engine.dispose()
+                pytest.skip(
+                    "brands table has data; refusing to drop it (use an empty test database)"
+                )
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     Base.metadata.create_all(engine)  # idempotent

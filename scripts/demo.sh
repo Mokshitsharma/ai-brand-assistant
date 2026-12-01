@@ -37,4 +37,4 @@ curl -sS -o /dev/null -w "DELETE /brands/A -> %{http_code}\n" -X DELETE "$BASE_U
 curl -sS -o /dev/null -w "GET /brands/A after delete -> %{http_code}\n" "$BASE_URL/brands/$A"
 AFTER=$(curl -sS "$BASE_URL/brands/$B/context" | python -c "import sys,json; d=json.load(sys.stdin); print(d['message_count'], d['state']['version'])")
 echo "brand B (messages, version) before=$BEFORE after=$AFTER: $([ "$BEFORE" = "$AFTER" ] && echo PASS || echo FAIL)"
-curl -sS -X DELETE "$BASE_URL/brands/$B" -o /dev/null
+[ "${KEEP_B:-0}" = 1 ] || curl -sS -X DELETE "$BASE_URL/brands/$B" -o /dev/null
