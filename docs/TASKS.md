@@ -5,21 +5,21 @@
 - [x] CLAUDE.md, .env.example
 
 ## Phase 2: build
-- [ ] Config, DB engine/session, models (Brand, Message)
-- [ ] Brand CRUD service + routes (create, list, get, context, delete)
-- [ ] Context builder + prompts
-- [ ] LLM client (Groq wrapper behind a protocol)
-- [ ] Chat service (validate, retry, fallback, merge, one transaction)
-- [ ] Rolling summariser
-- [ ] Static UI (dropdown, new brand, chat, brand sheet, loading/error/empty states, mobile)
-- [ ] Tests (brands, chat, isolation, context builder)
-- [ ] Postman collection + scripts/demo.sh
+- [x] Config, DB engine/session, models (Brand, Message)
+- [x] Brand CRUD service + routes (create, list, get, context, delete)
+- [x] Context builder + prompts
+- [x] LLM client (Groq wrapper behind a protocol)
+- [x] Chat service (validate, retry, fallback, merge, one transaction)
+- [x] Rolling summariser
+- [x] Static UI (dropdown, new brand, chat, brand sheet, loading/error/empty states, mobile)
+- [x] Tests (brands, chat, isolation, context builder)
+- [x] Postman collection + scripts/demo.sh
 
 ## Phase 3: docs and quality
-- [ ] README with all required sections
-- [ ] ruff check + format clean
-- [ ] All tests pass
-- [ ] Run demo.sh against the real Groq API and paste real responses into the README
+- [x] README with all required sections
+- [x] ruff check + format clean
+- [x] All tests pass
+- [x] Run demo.sh against the real Groq API and paste real responses into the README
 
 ## Phase 4: ship
 - [ ] Public GitHub repo `ai-brand-assistant`
@@ -30,5 +30,5 @@
 - [ ] Live links in README
 
 ## Phase 5: extras
-- [ ] Promo video in /media
+- [x] Promo video in /media
 - [ ] Loom walkthrough (owner records)

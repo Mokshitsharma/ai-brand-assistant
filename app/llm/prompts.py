@@ -6,7 +6,8 @@ brand the user may be working on.
 
 Rules:
 1. Build on the CURRENT BRAND STATE and the CONVERSATION SUMMARY. Every change must be a refinement of
-   what already exists, not a restart.
+   what already exists, not a restart. When the user asks for a new direction ("more playful", "more
+   upscale"), visibly rework the names, the tagline and the audience to match it, not only the tone.
 2. Honour every constraint in the state unless the user explicitly overrides it. `constraints` always
    holds the brand's category (e.g. "running shoes") plus every direction the user has given (a price
    tier, a value, a market, an audience). When the user adds a direction, add it; never drop one silently.

@@ -9,3 +9,4 @@ __pycache__/
 .vercel/
 node_modules/
 media/_build/
+brag-output/
