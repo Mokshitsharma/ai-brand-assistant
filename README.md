@@ -106,9 +106,12 @@ Tables are created on first use (`create_all`, idempotent).
 
 ```bash
 uvicorn app.main:app --reload      # UI at http://localhost:8000, API docs at /docs
-pytest -q                          # 29 tests, LLM mocked, no network
+pytest -q                          # 29 tests, LLM mocked, no network (+3 Postgres tests, see below)
 ruff check . && ruff format --check .
 ```
+
+Postgres integration tests (JSONB state, DB-level cascade, isolation) run when a Postgres URL is given:
+`TEST_DATABASE_URL=postgresql://user:pass@host/db pytest tests/test_postgres.py`.
 
 Other settings: `MAX_RECENT_MESSAGES` (default 12), `ALLOWED_ORIGINS` (default `*`), `LOG_LEVEL`.
 

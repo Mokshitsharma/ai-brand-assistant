@@ -2,7 +2,17 @@
 
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def normalise_db_url(url: str) -> str:
+    """Point plain Postgres URLs (as Neon and Heroku give them) at the psycopg 3 driver."""
+    url = url.strip()
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix) :]
+    return url
 
 
 class Settings(BaseSettings):
@@ -18,6 +28,11 @@ class Settings(BaseSettings):
     max_message_chars: int = 2000
     allowed_origins: str = "*"
     log_level: str = "INFO"
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalise_db_url(cls, v: str) -> str:
+        return normalise_db_url(v)
 
     @property
     def origins(self) -> list[str]:

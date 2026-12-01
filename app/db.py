@@ -6,16 +6,8 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool, StaticPool
 
-from app.config import get_settings
+from app.config import get_settings, normalise_db_url
 from app.models import Base
-
-
-def normalise_url(url: str) -> str:
-    """Point plain Postgres URLs (as Neon gives them) at the psycopg 3 driver."""
-    for prefix in ("postgres://", "postgresql://"):
-        if url.startswith(prefix):
-            return "postgresql+psycopg://" + url[len(prefix) :]
-    return url
 
 
 def build_engine(url: str) -> Engine:
@@ -24,7 +16,7 @@ def build_engine(url: str) -> Engine:
     SQLite: enable foreign keys (needed for ON DELETE CASCADE); in-memory DBs share one connection.
     Postgres: NullPool, because Neon's PgBouncer pools connections and serverless instances are short-lived.
     """
-    url = normalise_url(url)
+    url = normalise_db_url(url)
     if url.startswith("sqlite"):
         kwargs: dict = {"connect_args": {"check_same_thread": False}}
         if url in ("sqlite://", "sqlite:///:memory:"):
@@ -36,7 +28,10 @@ def build_engine(url: str) -> Engine:
             dbapi_conn.execute("PRAGMA foreign_keys=ON")
 
         return engine
-    return create_engine(url, poolclass=NullPool)
+    # NullPool: every checkout opens a fresh connection, so pool_pre_ping is not needed.
+    # prepare_threshold=None: no server-side prepared statements, which PgBouncer (Neon's pooler)
+    # in transaction mode cannot always route back to the same connection.
+    return create_engine(url, poolclass=NullPool, connect_args={"prepare_threshold": None})
 
 
 engine = build_engine(get_settings().database_url)

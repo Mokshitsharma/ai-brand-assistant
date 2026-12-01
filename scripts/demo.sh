@@ -30,3 +30,11 @@ chat A "$A" "Give me one more name option"
 echo; echo "== list brands"; curl -sS "$BASE_URL/brands"; echo
 echo; echo "== context of B (must contain nothing about fitness)"
 curl -sS "$BASE_URL/brands/$B/context" | python -c "import sys,json; d=json.load(sys.stdin); t=json.dumps(d).lower(); print(json.dumps(d['state'], indent=2)); print('LEAK CHECK:', 'FAIL' if any(w in t for w in ('fitness','gym','workout')) else 'PASS (no fitness terms in brand B)')"
+
+echo; echo "== delete brand A (cascade) and confirm brand B is untouched"
+BEFORE=$(curl -sS "$BASE_URL/brands/$B/context" | python -c "import sys,json; d=json.load(sys.stdin); print(d['message_count'], d['state']['version'])")
+curl -sS -o /dev/null -w "DELETE /brands/A -> %{http_code}\n" -X DELETE "$BASE_URL/brands/$A"
+curl -sS -o /dev/null -w "GET /brands/A after delete -> %{http_code}\n" "$BASE_URL/brands/$A"
+AFTER=$(curl -sS "$BASE_URL/brands/$B/context" | python -c "import sys,json; d=json.load(sys.stdin); print(d['message_count'], d['state']['version'])")
+echo "brand B (messages, version) before=$BEFORE after=$AFTER: $([ "$BEFORE" = "$AFTER" ] && echo PASS || echo FAIL)"
+curl -sS -X DELETE "$BASE_URL/brands/$B" -o /dev/null
