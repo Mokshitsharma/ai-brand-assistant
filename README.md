@@ -18,7 +18,7 @@ An AI brand strategist that keeps a separate, persistent memory for every brand 
 - **Backup (HF Space):** `<HF_SPACE_URL>`
 - **Loom Walkthrough:** `<LOOM_LINK>`
 - **Promo video:** [media/brand-assistant-promo.mp4](media/brand-assistant-promo.mp4)
-- **Scaling plan (100 to 10,000 users):** [docs/SCALING_PLAN.md](docs/SCALING_PLAN.md), video [media/scaling-plan.mp4](media/scaling-plan.mp4)
+- **Scaling plan (100 to 10,000 users):** [docs/SCALING_PLAN.md](docs/SCALING_PLAN.md), narrated video [media/scaling-plan.mp4](media/scaling-plan.mp4)
 - **Design docs ("brain folder"):** [docs/](docs/)
 
 ---
