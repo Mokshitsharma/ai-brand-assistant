@@ -3,7 +3,7 @@
 An AI brand strategist that keeps a separate, persistent memory for every brand you build.
 
 - **Live Demo (Vercel):** https://aibrandassistantms.vercel.app/
-- **Loom Walkthrough:** `<LOOM_LINK>` (local copy: [videos/loom-video.mp4](videos/loom-video.mp4))
+- **Walkthrough video (5 min 48 s, narrated):** [videos/loom-video.mp4](https://github.com/Mokshitsharma/ai-brand-assistant/blob/main/videos/loom-video.mp4)
 - **Promo video:** [videos/promo-video.mp4](videos/promo-video.mp4)
 - **Scaling plan (100 to 10,000 users):** [docs/SCALING_PLAN.md](docs/SCALING_PLAN.md), narrated video [videos/scaling-video.mp4](videos/scaling-video.mp4)
 - **Design docs ("brain folder"):** [docs/](docs/)
