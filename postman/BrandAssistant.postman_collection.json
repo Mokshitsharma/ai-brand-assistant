@@ -1,0 +1,295 @@
+{
+  "info": {
+    "name": "AI Brand Assistant",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run top to bottom. Set base_url to http://localhost:8000 or the live URL."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "brand_a",
+      "value": ""
+    },
+    {
+      "key": "brand_b",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Create brand A (Fitness)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/brands",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "brands"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Fitness Brand\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('brand_a', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create brand B (Kids toys)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/brands",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "brands"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Kids Toys Brand\",\n  \"description\": \"Wooden toys\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('brand_b', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List brands",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/brands",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "brands"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Chat A: I want a fitness brand",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/chat",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "chat"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"brand_id\": \"{{brand_a}}\",\n  \"message\": \"I want a fitness brand\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Chat A: Make it more premium",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/chat",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "chat"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"brand_id\": \"{{brand_a}}\",\n  \"message\": \"Make it more premium\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('has response', () => pm.expect(pm.response.json().response).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat B: eco wooden toys (switch brand)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/chat",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "chat"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"brand_id\": \"{{brand_b}}\",\n  \"message\": \"I want a brand for eco-friendly wooden toys for toddlers\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Get context A",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/brands/{{brand_a}}/context",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "brands",
+            "{{brand_a}}",
+            "context"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get context B (no fitness leakage)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/brands/{{brand_b}}/context",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "brands",
+            "{{brand_b}}",
+            "context"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('no leakage', () => pm.expect(pm.response.text().toLowerCase()).to.not.include('fitness'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get brand A",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/brands/{{brand_a}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "brands",
+            "{{brand_a}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete brand A",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/brands/{{brand_a}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "brands",
+            "{{brand_a}}"
+          ]
+        }
+      }
+    }
+  ]
+}

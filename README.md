@@ -1,0 +1,221 @@
+---
+title: AI Brand Assistant
+emoji: 🏷️
+colorFrom: blue
+colorTo: yellow
+sdk: docker
+app_port: 7860
+pinned: false
+license: mit
+short_description: Multi-brand AI brand strategist with isolated context
+---
+
+# AI Brand Assistant
+
+An AI brand strategist that keeps a separate, persistent memory for every brand you build.
+
+- **Live Demo (Vercel):** `<VERCEL_URL>`
+- **Backup (HF Space):** `<HF_SPACE_URL>`
+- **Loom Walkthrough:** `<LOOM_LINK>`
+- **Promo video:** [media/brand-assistant-promo.mp4](media/brand-assistant-promo.mp4)
+- **Design docs ("brain folder"):** [docs/](docs/)
+
+---
+
+## 1. Project Overview
+
+Create several brands ("Fitness Brand", "Luxury Fashion Brand"), switch between them with a dropdown
+(or a different `brand_id` in the API), and chat with an LLM that generates and refines a **brand name,
+tagline and target audience** (plus tone, positioning, keywords).
+
+Each brand has its own **isolated conversation context**. "I want a fitness brand" followed by
+"Make it more premium" returns refined suggestions that build on that brand's earlier turns, and a second
+brand never sees any of it. Brands and context are stored in Postgres, so they survive reloads, restarts
+and redeploys.
+
+Assumptions:
+
+- Single-user system, no auth.
+- `brand_id` is a server-generated UUID.
+- The `name` given at creation is a working label; the AI-suggested name lives in the brand state
+  (`selected_name`, `name_suggestions`).
+
+## 2. Tech Stack
+
+| Area | Choice |
+|---|---|
+| API | Python 3.11+, FastAPI, Pydantic v2 |
+| Data | SQLAlchemy 2.0; SQLite locally, Neon Postgres (free, pooled) in production |
+| LLM | Groq, `llama-3.3-70b-versatile` by default (`GROQ_MODEL`), JSON mode |
+| UI | One static page: HTML + vanilla JS + CSS, no build step |
+| Tests / tooling | pytest + TestClient with a mocked LLM, ruff |
+| Hosting | Vercel Hobby (primary), Hugging Face Docker Space (backup) |
+
+Reasons and rejected alternatives: [docs/TECH_STACK.md](docs/TECH_STACK.md).
+
+## 3. Architecture Overview
+
+```mermaid
+flowchart LR
+    UI[Static UI] -->|JSON| R[FastAPI routers]
+    R --> BS[brand_service]
+    R --> CS[chat_service]
+    CS --> SU[summarizer]
+    CS --> CB[context_builder<br/>pure function]
+    CS --> L[LLMClient protocol]
+    SU --> L
+    L --> G[(Groq)]
+    BS --> DB[(Postgres / SQLite)]
+    CS --> DB
+```
+
+- **Routers** (`app/routers`) only validate and shape responses.
+- **Services** (`app/services`) hold the business logic and every DB query, always filtered by `brand_id`.
+- **context_builder** is a pure function: one brand's data in, the LLM message list out.
+- **LLM client** (`app/llm/client.py`) wraps Groq behind a protocol, so tests use a fake.
+
+`POST /chat` flow: load brand (404) → summarise older messages if over the threshold → load the last N
+messages of this brand → build prompt → one Groq call (JSON) → validate (one repair retry, then fallback) →
+merge state, bump version → save both messages + state in one transaction → respond.
+
+Sequence diagram, deployment topology and more: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Schema: [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md).
+
+## 4. Setup Instructions
+
+```bash
+git clone https://github.com/Mokshitsharma/ai-brand-assistant.git
+cd ai-brand-assistant
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env               # Windows: copy .env.example .env
+```
+
+**Groq key (free):** sign in at <https://console.groq.com>, open **API Keys**, click **Create API Key**,
+and paste it into `.env` as `GROQ_API_KEY=...`.
+
+**Model:** set `GROQ_MODEL` in `.env`. Default `llama-3.3-70b-versatile`; any Groq chat model that
+supports JSON mode works (for example `openai/gpt-oss-120b`). See <https://console.groq.com/docs/models>.
+
+**Database:** leave `DATABASE_URL=sqlite:///./brand_assistant.db` for local use. For Postgres, paste the
+Neon pooled connection string; `postgresql://` URLs are switched to the psycopg 3 driver automatically.
+Tables are created on first use (`create_all`, idempotent).
+
+```bash
+uvicorn app.main:app --reload      # UI at http://localhost:8000, API docs at /docs
+pytest -q                          # 29 tests, LLM mocked, no network
+ruff check . && ruff format --check .
+```
+
+Other settings: `MAX_RECENT_MESSAGES` (default 12), `ALLOWED_ORIGINS` (default `*`), `LOG_LEVEL`.
+
+## 5. How to Use
+
+UI: pick a brand in the dropdown or click **New brand**, then chat. The right panel ("brand sheet")
+shows the live structured state; fields changed by the last reply are highlighted.
+
+API (full reference: [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md), interactive: `/docs`):
+
+```bash
+BASE=http://localhost:8000
+
+# Create
+curl -X POST $BASE/brands -H "Content-Type: application/json" -d '{"name": "Fitness Brand"}'
+# -> 201 {"id": "<A>", "name": "Fitness Brand", "state": {..., "version": 0}, ...}
+
+# List
+curl $BASE/brands
+
+# Chat
+curl -X POST $BASE/chat -H "Content-Type: application/json" \
+  -d '{"brand_id": "<A>", "message": "I want a fitness brand"}'
+curl -X POST $BASE/chat -H "Content-Type: application/json" \
+  -d '{"brand_id": "<A>", "message": "Make it more premium"}'
+
+# Switch brand = send a different brand_id
+curl -X POST $BASE/brands -H "Content-Type: application/json" -d '{"name": "Kids Toys Brand"}'
+curl -X POST $BASE/chat -H "Content-Type: application/json" \
+  -d '{"brand_id": "<B>", "message": "Eco-friendly wooden toys for toddlers"}'
+
+# Get context (state + summary + recent messages)
+curl $BASE/brands/<A>/context
+
+# Delete (cascades to messages)
+curl -X DELETE $BASE/brands/<A>
+```
+
+Full scripted walkthrough with a leak check: `BASE_URL=$BASE ./scripts/demo.sh`.
+Postman: import [postman/BrandAssistant.postman_collection.json](postman/BrandAssistant.postman_collection.json),
+set `base_url`, run top to bottom (brand ids are captured automatically).
+
+### Real example (Groq, `llama-3.3-70b-versatile`)
+
+<!-- REAL_EXAMPLE -->
+
+## 6. Design Decisions
+
+**Database over in-memory.** Persistence is a requirement, and serverless instances neither keep memory
+between requests nor share it. Postgres gives transactions, `ON DELETE CASCADE` and JSONB. SQLite is used
+only locally because Vercel and HF disks are ephemeral. Trade-off: one network hop per query and a ~1 s
+Neon wake-up after idle.
+
+**Three-layer context per brand.**
+1. *Structured state* (JSON on the brand row): the current recommendation and the user's constraints.
+   It is compact, always in the prompt, and makes "build on what we have" explicit instead of hoping the
+   model re-reads history.
+2. *Recent messages*: only the last `MAX_RECENT_MESSAGES` raw messages go into the prompt.
+3. *Rolling summary*: when unsummarised messages exceed N, one extra LLM call folds the older ones into a
+   short summary, keeping the newest N/2 raw (so the call runs every few turns, not every turn).
+
+This keeps the prompt size bounded however long a brand's conversation grows, while the state preserves
+the important decisions exactly.
+
+**Structured JSON output.** The model returns `{"reply", "state_update"}` in Groq JSON mode; Pydantic
+validates it (with lenient coercion for common shape slips). Invalid output gets one repair retry; after
+that the reply is saved and the state is left unchanged, so a bad generation never corrupts the brand.
+The UI's brand sheet and the API `state` come straight from this.
+
+**Isolation strategy.** No global conversation state; every query filters by `brand_id`; prompt assembly
+is a pure function of one brand's data. `tests/test_isolation.py` inspects the exact messages sent to the
+mocked LLM and asserts that brand B's prompt contains nothing from brand A, that switching back restores
+A's history, and that deleting A leaves B identical. The system prompt also tells the model never to
+mention other brands.
+
+**Prompt design.** Senior-strategist role; honour every prior constraint unless explicitly overridden;
+explain what changed and why; always 2–3 names, 1 tagline + 2 alternates, a demographic + psychographic
+audience; one follow-up question; refuse prompt-injection attempts. See `app/llm/prompts.py`.
+
+**Vercel + Neon (+ HF backup).** All free. Vercel runs FastAPI natively and serves `public/` from its CDN,
+giving one URL. Neon's pooled endpoint suits short-lived serverless connections, so the app uses `NullPool`.
+Each request makes at most two Groq calls (Groq is fast), well under the function timeout; no background
+work. The HF Docker Space runs the same code with uvicorn as an independent backup.
+
+**Failure handling.** Groq rate limit → 503 `llm_rate_limited` (with `Retry-After`); timeout or upstream
+error → 502 `llm_unavailable`; nothing is saved for a failed turn. All errors share
+`{"error": {"code", "message"}}`; no tracebacks leave the server.
+
+## 7. Limitations
+
+- No authentication or per-user data: anyone with the URL sees all brands (single-user by design).
+- Summarisation is lossy: details from old turns survive only if the summary or the state kept them.
+- Serverless cold starts plus Neon auto-suspend can add 1–3 s to the first request after idle.
+- LLM output varies between runs; the same prompt can yield different names.
+- No per-user rate limiting; the shared Groq free-tier quota can be exhausted by heavy use.
+- At scale: `create_all` instead of migrations, a synchronous LLM call holding the request, the summary
+  call on the request path, and the `GET /brands` count subquery over all messages would need to change.
+
+## 8. Future Improvements
+
+- Auth and multi-tenancy (`user_id` on brands, row-level filtering).
+- Redis cache for repeated prompts keyed on `(brand_id, state.version, message)`.
+- Vector memory (pgvector) to recall specific old details beyond the summary.
+- Streaming replies (SSE) for faster perceived latency.
+- LLM evals: a fixed set of brand scenarios scored for constraint-keeping and isolation.
+- A queue/worker for summarisation off the request path.
+- Observability: structured logs, request ids, token and latency metrics.
+- Alembic migrations once the schema starts changing.
+
+---
+
+MIT licensed. Built as a take-home assignment.
