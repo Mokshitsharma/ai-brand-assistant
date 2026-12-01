@@ -88,7 +88,7 @@ CONVERSATION SUMMARY) → recent turns → new user message.
 
 ## LLM integration
 
-- One chat completion per turn, JSON mode, temperature 0.7, `max_tokens` 1200, client timeout 25 s.
+- One chat completion per turn, JSON mode, temperature 0.7, `max_tokens` 2000, `reasoning_effort` low, client timeout 25 s.
 - Output contract: `{"reply": str, "state_update": {partial state}}`, validated by Pydantic (lenient coercion
   for common shape slips, e.g. audience returned as an object).
 - Invalid output: one retry with a repair instruction; then fallback (save the reply text, keep the state).

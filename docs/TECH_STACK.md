@@ -10,7 +10,7 @@
 | DB (local) | SQLite | No setup; a file in the project folder. |
 | DB (prod) | Neon Postgres, free tier, pooled connection | Serverless functions and HF Space disks are ephemeral, so SQLite data would vanish. Neon is free, managed, and its PgBouncer pooler suits many short-lived serverless connections. |
 | Postgres driver | psycopg 3 (binary) | Current driver, prebuilt wheels, works on Vercel and in Docker. |
-| LLM | Groq, `llama-3.3-70b-versatile` (configurable via `GROQ_MODEL`) | Free tier, very fast inference (keeps requests well under serverless timeouts), strong 70B-class model, JSON mode. |
+| LLM | Groq, `openai/gpt-oss-120b` (configurable via `GROQ_MODEL`) | Free tier, very fast inference (keeps requests well under serverless timeouts), Groq's strongest current production chat model, JSON mode. `llama-3.3-70b-versatile` was the first choice, but Groq now lists it as an enterprise model and free keys get `model_not_found`; it still works by setting `GROQ_MODEL` on an account that has access. |
 | LLM output | Groq JSON mode (`response_format={"type":"json_object"}`) + Pydantic | Works with every Groq chat model. Pydantic adds the schema check that JSON mode alone does not give. |
 | UI | One static page: HTML + vanilla JS + CSS | No build step, served from the same origin as the API, fast to load. React would add tooling with no benefit at this size. |
 | Tests | pytest + FastAPI `TestClient`, LLM mocked | Deterministic, no network, runs in seconds. |

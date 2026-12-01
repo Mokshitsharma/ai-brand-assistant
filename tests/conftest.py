@@ -30,7 +30,7 @@ class FakeLLM:
             tagline="Default tagline"
         )
 
-    def complete_json(self, messages, *, temperature=0.7, max_tokens=1200) -> str:
+    def complete_json(self, messages, *, temperature=0.7, max_tokens=2000) -> str:
         self.calls.append(messages)
         return self.responder(messages)
 

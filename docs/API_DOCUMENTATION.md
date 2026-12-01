@@ -22,7 +22,7 @@ All bodies are JSON. All errors share one shape:
 ```bash
 curl http://localhost:8000/health
 ```
-`200 {"status": "ok", "model": "llama-3.3-70b-versatile"}`
+`200 {"status": "ok", "model": "openai/gpt-oss-120b"}`
 
 ## POST /brands → 201
 

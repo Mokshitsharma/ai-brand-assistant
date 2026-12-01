@@ -16,7 +16,7 @@ class LLMClient(Protocol):
     """Anything that turns chat messages into a JSON string."""
 
     def complete_json(
-        self, messages: list[dict[str, str]], *, temperature: float = 0.7, max_tokens: int = 1200
+        self, messages: list[dict[str, str]], *, temperature: float = 0.7, max_tokens: int = 2000
     ) -> str: ...
 
 
@@ -28,9 +28,13 @@ class GroqClient:
         self._client = groq.Groq(api_key=api_key, timeout=timeout, max_retries=1)
 
     def complete_json(
-        self, messages: list[dict[str, str]], *, temperature: float = 0.7, max_tokens: int = 1200
+        self, messages: list[dict[str, str]], *, temperature: float = 0.7, max_tokens: int = 2000
     ) -> str:
         """Return the raw JSON text of one completion. Maps SDK errors to app errors."""
+        extra: dict[str, str] = {}
+        if self.model.startswith("openai/gpt-oss"):
+            # Reasoning models: keep hidden reasoning short so latency and tokens stay low.
+            extra["reasoning_effort"] = "low"
         try:
             resp = self._client.chat.completions.create(
                 model=self.model,
@@ -38,6 +42,7 @@ class GroqClient:
                 response_format={"type": "json_object"},
                 temperature=temperature,
                 max_tokens=max_tokens,
+                **extra,  # type: ignore[arg-type]
             )
         except groq.RateLimitError as exc:
             retry = exc.response.headers.get("retry-after", "10")

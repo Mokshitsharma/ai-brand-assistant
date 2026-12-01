@@ -46,7 +46,7 @@ Assumptions:
 |---|---|
 | API | Python 3.11+, FastAPI, Pydantic v2 |
 | Data | SQLAlchemy 2.0; SQLite locally, Neon Postgres (free, pooled) in production |
-| LLM | Groq, `llama-3.3-70b-versatile` by default (`GROQ_MODEL`), JSON mode |
+| LLM | Groq, `openai/gpt-oss-120b` by default (`GROQ_MODEL`), JSON mode |
 | UI | One static page: HTML + vanilla JS + CSS, no build step |
 | Tests / tooling | pytest + TestClient with a mocked LLM, ruff |
 | Hosting | Vercel Hobby (primary), Hugging Face Docker Space (backup) |
@@ -95,8 +95,9 @@ cp .env.example .env               # Windows: copy .env.example .env
 **Groq key (free):** sign in at <https://console.groq.com>, open **API Keys**, click **Create API Key**,
 and paste it into `.env` as `GROQ_API_KEY=...`.
 
-**Model:** set `GROQ_MODEL` in `.env`. Default `llama-3.3-70b-versatile`; any Groq chat model that
-supports JSON mode works (for example `openai/gpt-oss-120b`). See <https://console.groq.com/docs/models>.
+**Model:** set `GROQ_MODEL` in `.env`. Default `openai/gpt-oss-120b` (Groq's strongest production chat
+model on the free tier; `llama-3.3-70b-versatile` is now enterprise-only on Groq). Any Groq chat model with
+JSON mode works, e.g. `openai/gpt-oss-20b` for lower latency. See <https://console.groq.com/docs/models>.
 
 **Database:** leave `DATABASE_URL=sqlite:///./brand_assistant.db` for local use. For Postgres, paste the
 Neon pooled connection string; `postgresql://` URLs are switched to the psycopg 3 driver automatically.
@@ -149,9 +150,40 @@ Full scripted walkthrough with a leak check: `BASE_URL=$BASE ./scripts/demo.sh`.
 Postman: import [postman/BrandAssistant.postman_collection.json](postman/BrandAssistant.postman_collection.json),
 set `base_url`, run top to bottom (brand ids are captured automatically).
 
-### Real example (Groq, `llama-3.3-70b-versatile`)
+### Real example (Groq, `openai/gpt-oss-120b`)
 
-<!-- REAL_EXAMPLE -->
+Output of `scripts/demo.sh` against the real API (1 Dec 2026, ~2 s per turn; reply text trimmed to the
+first lines, `state` summarised).
+
+**Brand A, turn 1:** `I want a fitness brand`
+
+> - **FitPulse** · CoreFit · MotionMoxie
+> - Tagline: **"Your Rhythm, Your Results."** Alternates: "Elevate Every Move.", "Fit Life, Fast Track."
+> - Target audience: Urban professionals, ages 25-35, mid-income, living in metropolitan areas, who
+>   prioritize time-efficient workouts, data-driven progress, and a balanced lifestyle.
+
+`state` v1: `selected_name: "FitPulse"`, `tagline: "Your Rhythm, Your Results."`
+
+**Brand A, turn 2:** `Make it more premium`
+
+> - Refined the brand to convey premium positioning while keeping its tech-enabled, efficient fitness core.
+> - **FitPulse Elite** · CoreFit Prime · MotionMoxie Luxe
+> - Tagline: **"Your Rhythm, Refined Results."**
+> - Target audience: High-earning urban professionals, ages 28-40, senior-mid level, residing in major
+>   metros, who seek cutting-edge, data-driven fitness solutions that match their premium lifestyle.
+
+`state` v2: name, tagline and audience moved up-market, the fitness theme stayed, and `constraints`
+became `["premium"]`, so later turns keep it (turn 3, "Give me one more name option", stayed premium).
+
+**Brand B (switch):** `I want a brand for eco-friendly wooden toys for toddlers`
+
+> - **Name options:** **LeafPlay**, SproutWood, TinyTimber
+> - **Recommended tagline:** "Nature's Toys for Little Hands"
+> - **Target audience:** Parents (ages 25-40) of toddlers (12-36 months), middle-income, urban/suburban,
+>   who value sustainability, safety, and developmental play.
+
+`state` v1: `constraints: ["eco-friendly", "wooden toys", "toddlers"]`. The script's leak check on
+brand B's full context: `PASS (no fitness terms in brand B)`.
 
 ## 6. Design Decisions
 

@@ -4,6 +4,7 @@
 set -euo pipefail
 BASE_URL="${BASE_URL:-http://localhost:8000}"
 J='Content-Type: application/json'
+export PYTHONIOENCODING=utf-8 PYTHONUTF8=1
 
 py_get() { python -c "import sys,json; print(json.load(sys.stdin)$1)"; }
 chat() {

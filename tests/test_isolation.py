@@ -45,7 +45,7 @@ def test_prompt_for_b_contains_nothing_from_a(client, llm, make_brand):
     b_prompts = [c for c in llm.calls if "Kids Toys Brand" in json.dumps(c)]
     assert len(b_prompts) == 2
     for prompt in b_prompts:
-        text = json.dumps(prompt[1:]).lower()  # [0] is the shared, static system prompt
+        text = json.dumps(prompt).lower()
         for marker in A_MARKERS:
             assert marker.lower() not in text, f"leaked {marker!r} into brand B prompt"
 
