@@ -274,3 +274,18 @@ LLM gateway, cost and latency budgets, rollout phases) is in [docs/SCALING_PLAN.
 ---
 
 MIT licensed. Built as a take-home assignment.
+
+## Features
+
+- Create several brands and switch between them; each keeps its own isolated conversation and state.
+- Chat that generates and refines brand name, tagline, target audience, tone, positioning and keywords.
+- Persistent memory: brand state plus a rolling summary and recent messages, stored per brand.
+- REST API for create, list, chat, get context and delete (delete cascades to messages).
+- One-page web UI with no build step.
+
+## Results
+
+- Live demo: [aibrandassistantms.vercel.app](https://aibrandassistantms.vercel.app/).
+- 36 tests pass with the LLM mocked and no network, plus 3 Postgres integration tests.
+
+<!-- 8-layer -->
